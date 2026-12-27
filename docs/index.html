@@ -2,7 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#faf7f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1512" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Home Game">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <title>Home Game</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
@@ -17,7 +26,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,ui-rounded,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,ui-rounded,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+button,summary{touch-action:manipulation}
 .band{padding:clamp(16px,3vw,32px) max(4vw,16px)}
 .wrap{max-width:1180px;margin:0 auto}
 h1{font-size:clamp(32px,6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:900}
@@ -71,10 +81,10 @@ tfoot td{font-weight:900;border-bottom:0}
 .ok{background:color-mix(in srgb,var(--up) 14%,var(--card));border:1px solid var(--up);border-radius:12px;padding:10px 12px;font-weight:700}
 details summary{cursor:pointer;font-weight:900;font-size:20px;min-height:44px;display:flex;align-items:center}
 .note{font-size:13px;color:var(--mute)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px;z-index:5}
+.modal{position:fixed;inset:0 0 auto 0;height:100%;background:rgba(0,0,0,.5);display:none;place-items:center;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 16px;z-index:5}
 .modal.show{display:grid}
 .modal .card{max-width:380px;width:100%}
-@media(max-width:600px){th,td{padding:8px 4px;font-size:14px}.seat{width:72px;min-height:46px}.seat .n{font-size:13px}}
+@media(max-width:600px){.modal{place-items:start center}th,td{padding:8px 4px;font-size:14px}.seat{width:72px;min-height:46px}.seat .n{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.seat{transition:left .3s,top .3s}}
 </style>
 </head>
@@ -87,7 +97,7 @@ details summary{cursor:pointer;font-weight:900;font-size:20px;min-height:44px;di
   <div class="grid">
     <div>
       <div class="table" id="table"><div class="felt"></div><div class="mid" id="mid"></div></div>
-      <p class="note" id="sampleNote">Opened with sample players so you can see it working. Tap <b>New game</b> in Game setup to start fresh.</p>
+      
     </div>
     <div class="card" id="panel"></div>
   </div>
@@ -132,16 +142,15 @@ details summary{cursor:pointer;font-weight:900;font-size:20px;min-height:44px;di
 const KEY='homegame-web-v1';
 const SWATCH={white:'#f4f4f4',red:'#d62828',blue:'#1d5fd1',green:'#2a9d4b',black:'#1b1b1b',yellow:'#f2c230',purple:'#7b3fbf',orange:'#f08a24',pink:'#e85d9b',gray:'#8a8a8a',grey:'#8a8a8a'};
 const uid=()=>Math.random().toString(36).slice(2,9);
-const now=Date.now();
-const sample=()=>({sample:true,sb:10,bb:25,buy:2000,
+const fresh=()=>({sb:10,bb:25,buy:2000,
   chips:[{id:uid(),c:'Red',v:5},{id:uid(),c:'White',v:10},{id:uid(),c:'Green',v:25},{id:uid(),c:'Blue',v:50},{id:uid(),c:'Black',v:100}],
-  players:[['Gabe',[2000,2000]],['Maya',[2000]],['Jordan',[2000,1000]],['Sam',[2000]],['Priya',[2000]],['Luis',[2000,2000]]].map(([n,b],i)=>({id:uid(),name:n,buys:b.map((a,j)=>({a,t:now-(90-j*40-i*3)*60000})),out:null})),
+  players:[],
   sel:null});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!Array.isArray(S.players))S=window.claude?.hot?.data?.players?window.claude.hot.data:sample();
+if(!S||!Array.isArray(S.players))S=fresh();
 if(!S.sel&&S.players[0])S.sel=S.players[0].id;
-window.claude?.hot?.snapshot?.(()=>S);
+navigator.storage?.persist?.().catch(()=>{});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 const $=id=>document.getElementById(id);
@@ -157,7 +166,7 @@ const cur=()=>S.players.find(p=>p.id===S.sel);
 const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const sortedChips=()=>[...S.chips].sort((a,b)=>a.v-b.v);
 
-function act(fn){fn();if(S.sample){S.sample=false}save();render()}
+function act(fn){fn();save();render()}
 
 function renderTable(){
   const t=$('table');t.querySelectorAll('.seat').forEach(e=>e.remove());
@@ -174,7 +183,6 @@ function renderTable(){
   const live=S.players.filter(p=>!p.out).reduce((s,p)=>s+tIn(p),0);
   $('mid').innerHTML=`<small>Money on the table</small><strong>${money(live)}</strong><small>${S.players.filter(p=>!p.out).length} playing</small>`;
   $('meta').innerHTML=`<span class="pill">Blinds <b>${money(S.sb)}/${money(S.bb)}</b></span><span class="pill">Buy-in <b>${money(S.buy)}</b></span><span class="pill">Total in <b>${money(S.players.reduce((s,p)=>s+tIn(p),0))}</b></span>`;
-  $('sampleNote').style.display=S.sample?'':'none';
 }
 
 function renderPanel(){
@@ -267,7 +275,7 @@ function addPlayerDlg(){
   $('ab').value=toIn(S.buy);modal.classList.add('show');setTimeout(()=>$('an').focus(),30);
   $('ac').onclick=close;
   $('af').onsubmit=e=>{e.preventDefault();const n=$('an').value.trim(),c=cents($('ab').value);if(!n)return;
-    act(()=>{if(S.sample){S.players=[]}const p={id:uid(),name:n,buys:c>0?[{a:c,t:Date.now()}]:[],out:null};S.players.push(p);S.sel=p.id});
+    act(()=>{const p={id:uid(),name:n,buys:c>0?[{a:c,t:Date.now()}]:[],out:null};S.players.push(p);S.sel=p.id});
     $('added').textContent=`Added ${n}. Add another or tap Done.`;$('an').value='';$('an').focus()};
 }
 function cashDlg(p){
@@ -290,6 +298,11 @@ const setNum=(id,k)=>$(id).addEventListener('change',()=>{const c=cents($(id).va
 setNum('sb','sb');setNum('bb','bb');setNum('dbuy','buy');
 $('addChip').onclick=()=>{const c=$('ncol').value.trim(),v=cents($('nval').value);if(!(v>0))return;act(()=>S.chips.push({id:uid(),c:c||'Chip',v}));$('ncol').value='';$('nval').value=''};
 $('newGame').onclick=()=>confirmDlg('Start a new game? All players and buy-ins are cleared.',()=>act(()=>{S.players=[];S.sel=null}));
+
+// keep dialogs above the on-screen keyboard
+const vv=window.visualViewport;
+if(vv){const fit=()=>{modal.style.height=vv.height+'px';modal.style.top=vv.offsetTop+'px'};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 function render(){renderTable();renderPanel();renderLedger();renderSettle();renderSetup()}
 render();
